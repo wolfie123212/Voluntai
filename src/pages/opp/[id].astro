@@ -243,7 +243,7 @@ const isExpired = opp.expires_at ? new Date(opp.expires_at) < new Date() : false
                 )}
                 {org.admin_verified_by && (
                   <li class="flex items-center gap-2 text-xs text-(--forest)">
-                    <PixelIcon name="cap" size={16} /> Staff-verified
+                    <PixelIcon name="handshake" size={16} /> Staff-verified
                   </li>
                 )}
                 {org.is_americorps_grantee === 1 && (

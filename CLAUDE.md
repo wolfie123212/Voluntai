@@ -54,5 +54,5 @@ npm run lint && npm run typecheck && npm run test && npm run a11y
 - Astro 6.3.5 was installed by create-astro but downgraded to 5.x to match @astrojs/cloudflare@12.x peer requirement.
 - @astrojs/tailwind replaced by @tailwindcss/vite — correct integration for Tailwind 4.
 - drizzle-orm bumped to ^0.45.2 and drizzle-kit to ^0.31.4 to satisfy better-auth@1.x peer deps.
-- School badge: "Verified by Friends Seminary Service Office"
+- Never name Friends Seminary anywhere on the site (no "verified by", no affiliation). Staff verification is attributed to "the CityServ team".
 - Admin: wolfbusterwhite@gmail.com (Cloudflare Access, single user for now)

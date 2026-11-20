@@ -18,8 +18,8 @@ const byClock: TimeOfDay =
   nyHour >= 5 && nyHour < 8 ? 'dawn' : nyHour >= 8 && nyHour < 17 ? 'day' : nyHour >= 17 && nyHour < 20 ? 'golden' : 'night';
 const requested = Astro.url.searchParams.get('t') as TimeOfDay | null;
 const timeOfDay: TimeOfDay = requested && TIMES.includes(requested) ? requested : byClock;
-// Top sky band per palette — Base paints html/body with it so no seam shows above the hero.
-const SKY_TOP: Record<TimeOfDay, string> = { dawn: '#26224F', day: '#1B64BE', golden: '#2E2358', night: '#040B16' };
+// Sky top as it appears under the hero's dark overlay, so overscroll and the nav strip blend in.
+const SKY_TOP: Record<TimeOfDay, string> = { dawn: '#181532', day: '#113E76', golden: '#1D1637', night: '#03070E' };
 
 let featuredOrgs: OrgSearchRow[] = [];
 let totalOrgs = 69;
@@ -80,7 +80,7 @@ const STEPS = [
 <Base title="Home" heroNav={true} heroBg={SKY_TOP[timeOfDay]}>
 
   <!-- ── HERO ─────────────────────────────────────────────────────── -->
-  <section class="relative min-h-screen flex flex-col justify-center overflow-hidden -mt-[62px]" aria-label="Hero">
+  <section class="relative min-h-screen flex flex-col justify-center overflow-hidden -mt-16 sm:-mt-[72px]" aria-label="Hero">
 
     <!-- Illustrated background (time-based) -->
     <div class="absolute inset-0 w-full h-full" aria-hidden="true">
@@ -131,7 +131,7 @@ const STEPS = [
         </form>
 
         <p class="mt-3 text-[11px] text-white/45 tracking-wide">
-          Verified by IRS · ProPublica · Friends Seminary Service Office
+          Verified with IRS · ProPublica · AmeriCorps data
         </p>
 
         <!-- Social proof -->
@@ -307,7 +307,6 @@ const STEPS = [
         {([
           { icon: 'bank', name: 'IRS TEOS', sub: '501(c)(3) status' },
           { icon: 'chart', name: 'ProPublica', sub: 'Nonprofit Explorer' },
-          { icon: 'cap', name: 'Friends Seminary', sub: 'Service Office' },
           { icon: 'globe', name: 'AmeriCorps', sub: 'Grantee lists' },
           { icon: 'star', name: 'Reputability Score', sub: 'Updated nightly' },
         ] as { icon: PixelIconName; name: string; sub: string }[]).map(({ icon, name, sub }) => (

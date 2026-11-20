@@ -10,7 +10,7 @@ The sustainable path is to stop being the person who types in every listing and 
 
 1. **Open-data pipeline** builds the universe of legitimate nonprofits in any metro automatically (IRS Business Master File + ProPublica), so an org "exists" on CityServ before anyone has heard of us.
 2. **Org self-service** lets nonprofits claim their profile and post their own opportunities. This is the only source of opportunities that scales, and it is the one we have not built yet.
-3. **Chapter verification network** turns the "Verified by Friends Seminary Service Office" badge into a repeatable model: a school, college, or community group in each city verifies local listings and recruits local volunteers.
+3. **Chapter verification network** turns the staff-verification badge into a repeatable model: a school, college, or community group in each city verifies local listings and recruits local volunteers.
 
 Partner feeds (VolunteerMatch, HandsOn affiliates, city service offices) accelerate this; they are not a substitute for it. The no-scrape policy stays.
 
@@ -31,7 +31,7 @@ We expand in four phases with hard gates between them: **own NYC → 3 pilot met
 | IRS BMF importer | Exists, New York only (`eo_ny.csv`) |
 | Org self-service | None |
 | Traffic | ~31 visits/day, growing; leaderboard and click tracking shipped Oct 2026 |
-| Trust badge | One verifier: Friends Seminary Service Office |
+| Trust badge | One verifier: the CityServ team (hand review) |
 | Infra cost | ~$0/month (Cloudflare Pages + D1 + KV + R2 free tiers) |
 
 What this means: the product, brand, and legal posture are launch-ready. The **data engine** is a person, and the schema still assumes one neighborhood cluster in one city.
@@ -72,7 +72,7 @@ Why orgs will do it: free, verified listing on a site students actually use; sig
 
 ### Engine C — Chapter verification network (distributed trust + distributed demand)
 
-The Friends Seminary badge is the prototype. Generalize it:
+Staff verification is the prototype. Generalize it:
 
 - A **chapter** is a school service office, college civic-engagement center, Key Club / NHS / Scouts troop, or a community group with a named adult lead.
 - Chapters get a `chapters` row, a badge ("Verified by Lincoln High Service Office"), and a lightweight admin view: verify a local org (we've worked with them / we checked them), flag a problem, and see their students on the leaderboard.

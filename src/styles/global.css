@@ -51,7 +51,6 @@ body {
   transition-timing-function: ease;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--cream); }
-::-webkit-scrollbar-thumb { background: var(--leaf-light); border-radius: 3px; }
+/* Hide the scrollbar gutter so full-bleed sections reach the window edge. Scrolling still works. */
+html { scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }

@@ -69,7 +69,7 @@ const tier = trustTier(org.reputability_cached);
 
 const verificationBadges = [
   org.is_irs_501c3 && { label: 'IRS 501(c)(3)', detail: org.irs_status === 'PUBLIC_CHARITY' ? 'Public Charity' : org.irs_status ?? 'Tax-exempt', icon: 'bank' },
-  org.admin_verified_by && { label: 'Staff Verified', detail: 'Friends Seminary Service Office', icon: 'cap' },
+  org.admin_verified_by && { label: 'Staff Verified', detail: 'Hand-reviewed by the CityServ team', icon: 'handshake' },
   org.is_americorps_grantee && { label: 'AmeriCorps Grantee', detail: 'Federal service program partner', icon: 'globe' },
   org.charity_nav_stars && { label: `${org.charity_nav_stars}-Star Rating`, detail: 'Charity Navigator', icon: 'star' },
 ].filter(Boolean) as Array<{ label: string; detail: string; icon: PixelIconName }>;
