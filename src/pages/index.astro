@@ -26,7 +26,7 @@ let featuredOrgs: OrgSearchRow[] = [];
 // rather than showing a made-up number.
 let totalOrgs: number | null = null;
 let verifiedOrgs: number | null = null;
-let volunteersThisMonth = 0;
+let volunteerCount = 0;
 let volunteerInitials: string[] = [];
 try {
   const db = Astro.locals.runtime?.env?.DB;
@@ -47,21 +47,19 @@ try {
     totalOrgs = countRow?.total ?? 0;
     verifiedOrgs = countRow?.verified ?? 0;
 
-    // Distinct signed-in users who clicked "Sign up" or marked something done in the last 30 days.
-    // Timestamps are written with CURRENT_TIMESTAMP, so compare with SQLite datetime() in the same format.
-    const volRows = await db
+    // All-time volunteer accounts (excludes admins and banned users). Initials = newest three members.
+    const volCount = await db
+      .prepare(`SELECT COUNT(*) AS n FROM users WHERE COALESCE(role, 'user') = 'user' AND banned_reason IS NULL`)
+      .first<{ n: number }>();
+    volunteerCount = volCount?.n ?? 0;
+    const newest = await db
       .prepare(
-        `SELECT u.display_name AS name, MAX(COALESCE(va.completed_at, va.clicked_at)) AS last_at
-           FROM volunteer_actions va JOIN users u ON u.id = va.user_id
-          WHERE va.clicked_at >= datetime('now', '-30 days') OR va.completed_at >= datetime('now', '-30 days')
-          GROUP BY va.user_id
-          ORDER BY last_at DESC`
+        `SELECT display_name AS name FROM users
+          WHERE COALESCE(role, 'user') = 'user' AND banned_reason IS NULL
+          ORDER BY created_at DESC LIMIT 3`
       )
-      .all<{ name: string | null; last_at: string }>();
-    volunteersThisMonth = volRows.results.length;
-    volunteerInitials = volRows.results
-      .slice(0, 3)
-      .map((r) => (r.name?.trim()?.[0] ?? '•').toUpperCase());
+      .all<{ name: string | null }>();
+    volunteerInitials = newest.results.map((r) => (r.name?.trim()?.[0] ?? '•').toUpperCase());
   }
 } catch {
   // DB unavailable in local dev without wrangler
@@ -157,7 +155,7 @@ const STEPS = [
 
         <!-- Social proof -->
         <div class="mt-6 flex items-center gap-3 flex-wrap">
-          {volunteersThisMonth > 0 && (
+          {volunteerCount > 0 && (
             <div class="inline-flex items-center gap-2.5 rounded-2xl border border-white/20 bg-black/20 backdrop-blur-sm px-4 py-2.5">
               <div class="flex -space-x-1.5">
                 {volunteerInitials.map((initial, i) => (
@@ -165,7 +163,7 @@ const STEPS = [
                 ))}
               </div>
               <p class="text-[12px] font-medium text-white/90">
-                <span class="font-bold text-white">{volunteersThisMonth} {volunteersThisMonth === 1 ? 'volunteer' : 'volunteers'}</span> active this month
+                <span class="font-bold text-white">{volunteerCount} {volunteerCount === 1 ? 'volunteer' : 'volunteers'}</span> signed up
               </p>
             </div>
           )}
