@@ -22,8 +22,12 @@ const timeOfDay: TimeOfDay = requested && TIMES.includes(requested) ? requested 
 const SKY_TOP: Record<TimeOfDay, string> = { dawn: '#181532', day: '#113E76', golden: '#1D1637', night: '#03070E' };
 
 let featuredOrgs: OrgSearchRow[] = [];
-let totalOrgs = 69;
-let volunteersThisMonth = 47;
+// All counts come straight from the DB. null = unknown (DB unavailable) → the UI hides that stat
+// rather than showing a made-up number.
+let totalOrgs: number | null = null;
+let verifiedOrgs: number | null = null;
+let volunteersThisMonth = 0;
+let volunteerInitials: string[] = [];
 try {
   const db = Astro.locals.runtime?.env?.DB;
   if (db) {
@@ -31,21 +35,38 @@ try {
       .prepare(`SELECT * FROM organizations WHERE status = 'published' ORDER BY reputability_cached DESC LIMIT 6`)
       .all<OrgSearchRow>();
     featuredOrgs = result.results;
-    const countRow = await db
-      .prepare(`SELECT COUNT(*) as n FROM organizations WHERE status = 'published'`)
-      .first<{ n: number }>();
-    totalOrgs = countRow?.n ?? 69;
 
-    const cutoff = new Date(Date.now() - 30 * 86400000).toISOString();
-    const volRow = await db
-      .prepare(`SELECT COUNT(DISTINCT user_id) as n FROM volunteer_actions WHERE clicked_at >= ? OR completed_at >= ?`)
-      .bind(cutoff, cutoff)
-      .first<{ n: number }>();
-    if ((volRow?.n ?? 0) > 0) volunteersThisMonth = volRow!.n;
+    // "Verified" = IRS-confirmed 501(c)(3) whose status isn't revoked (same rule the score uses).
+    const countRow = await db
+      .prepare(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN is_irs_501c3 = 1 AND COALESCE(irs_status, '') != 'REVOKED' THEN 1 ELSE 0 END) AS verified
+           FROM organizations WHERE status = 'published'`
+      )
+      .first<{ total: number; verified: number | null }>();
+    totalOrgs = countRow?.total ?? 0;
+    verifiedOrgs = countRow?.verified ?? 0;
+
+    // Distinct signed-in users who clicked "Sign up" or marked something done in the last 30 days.
+    // Timestamps are written with CURRENT_TIMESTAMP, so compare with SQLite datetime() in the same format.
+    const volRows = await db
+      .prepare(
+        `SELECT u.display_name AS name, MAX(COALESCE(va.completed_at, va.clicked_at)) AS last_at
+           FROM volunteer_actions va JOIN users u ON u.id = va.user_id
+          WHERE va.clicked_at >= datetime('now', '-30 days') OR va.completed_at >= datetime('now', '-30 days')
+          GROUP BY va.user_id
+          ORDER BY last_at DESC`
+      )
+      .all<{ name: string | null; last_at: string }>();
+    volunteersThisMonth = volRows.results.length;
+    volunteerInitials = volRows.results
+      .slice(0, 3)
+      .map((r) => (r.name?.trim()?.[0] ?? '•').toUpperCase());
   }
 } catch {
   // DB unavailable in local dev without wrangler
 }
+const AVATAR_BG = ['bg-(--forest)/90', 'bg-(--forest-mid)/90', 'bg-green-600/90'];
 
 const CATEGORIES: { label: string; icon: PixelIconName; q: string; color: string }[] = [
   { label: 'Food & Hunger',  icon: 'plate', q: 'food',    color: 'bg-orange-50 border-orange-200 hover:border-orange-400 text-orange-700' },
@@ -136,21 +157,25 @@ const STEPS = [
 
         <!-- Social proof -->
         <div class="mt-6 flex items-center gap-3 flex-wrap">
-          <div class="inline-flex items-center gap-2.5 rounded-2xl border border-white/20 bg-black/20 backdrop-blur-sm px-4 py-2.5">
-            <div class="flex -space-x-1.5">
-              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-(--forest)/90 text-[11px] font-bold text-white ring-1 ring-white/20">W</span>
-              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-(--forest-mid)/90 text-[11px] font-bold text-white ring-1 ring-white/20">A</span>
-              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-green-600/90 text-[11px] font-bold text-white ring-1 ring-white/20">J</span>
+          {volunteersThisMonth > 0 && (
+            <div class="inline-flex items-center gap-2.5 rounded-2xl border border-white/20 bg-black/20 backdrop-blur-sm px-4 py-2.5">
+              <div class="flex -space-x-1.5">
+                {volunteerInitials.map((initial, i) => (
+                  <span class={`flex h-7 w-7 items-center justify-center rounded-full ${AVATAR_BG[i]} text-[11px] font-bold text-white ring-1 ring-white/20`}>{initial}</span>
+                ))}
+              </div>
+              <p class="text-[12px] font-medium text-white/90">
+                <span class="font-bold text-white">{volunteersThisMonth} {volunteersThisMonth === 1 ? 'volunteer' : 'volunteers'}</span> active this month
+              </p>
             </div>
-            <p class="text-[12px] font-medium text-white/90">
-              <span class="font-bold text-white">{volunteersThisMonth} volunteers</span> active this month
-            </p>
-          </div>
-          <div class="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-black/20 backdrop-blur-sm px-4 py-2.5">
-            <p class="text-[12px] font-medium text-white/90">
-              <span class="font-bold text-white">{totalOrgs}</span> verified nonprofits
-            </p>
-          </div>
+          )}
+          {verifiedOrgs !== null && verifiedOrgs > 0 && (
+            <div class="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-black/20 backdrop-blur-sm px-4 py-2.5">
+              <p class="text-[12px] font-medium text-white/90">
+                <span class="font-bold text-white">{verifiedOrgs}</span> verified {verifiedOrgs === 1 ? 'nonprofit' : 'nonprofits'}
+              </p>
+            </div>
+          )}
         </div>
 
       </div>
@@ -162,9 +187,9 @@ const STEPS = [
     <div class="mx-auto max-w-6xl px-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 divide-x divide-(--border)">
         {[
-          { num: String(totalOrgs),  label: 'verified organizations' },
+          { num: verifiedOrgs !== null ? String(verifiedOrgs) : '—', label: 'verified organizations' },
           { num: '5',                label: 'NYC neighborhoods covered' },
-          { num: '100%',             label: 'IRS-confirmed 501(c)(3)s' },
+          { num: totalOrgs ? `${Math.round(((verifiedOrgs ?? 0) / totalOrgs) * 100)}%` : '—', label: 'IRS-confirmed 501(c)(3)s' },
           { num: 'Free',             label: 'always, for everyone' },
         ].map(({ num, label }) => (
           <div class="flex flex-col items-center justify-center gap-0.5 py-5 px-4 text-center">
@@ -187,7 +212,7 @@ const STEPS = [
             <p class="mt-1 text-sm text-(--text-muted)">Sorted by reputability score — updated nightly.</p>
           </div>
           <a href="/search" class="hidden sm:inline-flex items-center gap-1 text-sm font-medium text-(--forest-light) hover:text-(--forest) transition-colors">
-            Browse all {totalOrgs}
+            Browse all{totalOrgs ? ` ${totalOrgs}` : ''}
             <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
           </a>
         </div>
@@ -198,7 +223,7 @@ const STEPS = [
         </div>
         <div class="mt-8 text-center">
           <a href="/search" class="inline-flex items-center gap-2 rounded-full border border-(--border) bg-white px-6 py-3 text-sm font-semibold text-(--forest) shadow-[var(--shadow)] transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-lg)] hover:border-(--leaf)">
-            Explore all {totalOrgs} organizations →
+            Explore all{totalOrgs ? ` ${totalOrgs}` : ''} organizations →
           </a>
         </div>
       </div>
