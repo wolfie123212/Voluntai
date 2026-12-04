@@ -26,8 +26,6 @@ let featuredOrgs: OrgSearchRow[] = [];
 // rather than showing a made-up number.
 let totalOrgs: number | null = null;
 let verifiedOrgs: number | null = null;
-let volunteerCount = 0;
-let volunteerInitials: string[] = [];
 try {
   const db = Astro.locals.runtime?.env?.DB;
   if (db) {
@@ -46,25 +44,10 @@ try {
       .first<{ total: number; verified: number | null }>();
     totalOrgs = countRow?.total ?? 0;
     verifiedOrgs = countRow?.verified ?? 0;
-
-    // All-time volunteer accounts (excludes admins and banned users). Initials = newest three members.
-    const volCount = await db
-      .prepare(`SELECT COUNT(*) AS n FROM users WHERE COALESCE(role, 'user') = 'user' AND banned_reason IS NULL`)
-      .first<{ n: number }>();
-    volunteerCount = volCount?.n ?? 0;
-    const newest = await db
-      .prepare(
-        `SELECT display_name AS name FROM users
-          WHERE COALESCE(role, 'user') = 'user' AND banned_reason IS NULL
-          ORDER BY created_at DESC LIMIT 3`
-      )
-      .all<{ name: string | null }>();
-    volunteerInitials = newest.results.map((r) => (r.name?.trim()?.[0] ?? '•').toUpperCase());
   }
 } catch {
   // DB unavailable in local dev without wrangler
 }
-const AVATAR_BG = ['bg-(--forest)/90', 'bg-(--forest-mid)/90', 'bg-green-600/90'];
 
 const CATEGORIES: { label: string; icon: PixelIconName; q: string; color: string }[] = [
   { label: 'Food & Hunger',  icon: 'plate', q: 'food',    color: 'bg-orange-50 border-orange-200 hover:border-orange-400 text-orange-700' },
@@ -155,18 +138,6 @@ const STEPS = [
 
         <!-- Social proof -->
         <div class="mt-6 flex items-center gap-3 flex-wrap">
-          {volunteerCount > 0 && (
-            <div class="inline-flex items-center gap-2.5 rounded-2xl border border-white/20 bg-black/20 backdrop-blur-sm px-4 py-2.5">
-              <div class="flex -space-x-1.5">
-                {volunteerInitials.map((initial, i) => (
-                  <span class={`flex h-7 w-7 items-center justify-center rounded-full ${AVATAR_BG[i]} text-[11px] font-bold text-white ring-1 ring-white/20`}>{initial}</span>
-                ))}
-              </div>
-              <p class="text-[12px] font-medium text-white/90">
-                <span class="font-bold text-white">{volunteerCount} {volunteerCount === 1 ? 'volunteer' : 'volunteers'}</span> signed up
-              </p>
-            </div>
-          )}
           {verifiedOrgs !== null && verifiedOrgs > 0 && (
             <div class="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-black/20 backdrop-blur-sm px-4 py-2.5">
               <p class="text-[12px] font-medium text-white/90">
